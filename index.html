@@ -41,12 +41,12 @@ const firebaseConfig={apiKey:"AIzaSyB9kiePCrlcyBViL4wqucblC9hsBDp4Xlg",authDomai
 const store=(async()=>{try{firebase.initializeApp(firebaseConfig);const c=await firebase.auth().signInAnonymously();return{db:firebase.firestore(),id:c.user.uid}}catch(e){console.error(e);return null}})();
 async function board(){const el=document.getElementById('board');if(!el)return;el.innerHTML='<h2>Leaderboard</h2><p>Loading…</p>';
 const say=m=>el.innerHTML='<h2>Leaderboard</h2>'+m,s=await store;if(!s)return say('<p>The online leaderboard is not available in this view.</p>');
-try{const r=(await s.db.collection('results').orderBy('score','desc').limit(100).get()).docs.map(d=>d.data()).sort((a,b)=>b.score-a.score||a.secs-b.secs).slice(0,20);
+try{const r=(await s.db.collection('results').orderBy('score','desc').get()).docs.map(d=>d.data()).sort((a,b)=>b.score-a.score||a.secs-b.secs);
 say(r.length?'<table><tr><th>#</th><th>Name</th><th>Score</th><th>Time</th></tr>'+r.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(String(x.name))}</td><td>${Number(x.score)}/30</td><td>${clock(Number(x.secs))}</td></tr>`).join('')+'</table>':'<p>No results yet.</p>')}catch(e){say('<p>Could not load the leaderboard.</p>')}}
 async function save(score,secs){const s=await store,msg=t=>{const e=document.getElementById('saved');if(e)e.textContent=t};
 if(!s){msg('Result not saved: the online leaderboard is not available in this view.');return board()}
-try{const d=s.db.doc('results/'+s.id),old=await d.get(),o=old.exists?old.data():null;
-if(!o||score>o.score||(score===o.score&&secs<o.secs)){await d.set({name:(best('mcqname')||typed||'Anonymous').slice(0,20),score,secs});msg('Saved to the leaderboard.')}else msg(`Your earlier result of ${Number(o.score)}/30 is better, so it stays on the leaderboard.`)}catch(e){msg('Result could not be saved to the leaderboard.')}
+try{const nm=(best('mcqname')||typed||'Anonymous').slice(0,20),d=s.db.doc('results/'+s.id+'_'+nm.toLowerCase().replace(/\//g,'-')),old=await d.get(),o=old.exists?old.data():null;
+if(!o||score>o.score||(score===o.score&&secs<o.secs)){await d.set({name:nm,score,secs});msg('Saved to the leaderboard.')}else msg(`Your earlier result of ${Number(o.score)}/30 is better, so it stays on the leaderboard.`)}catch(e){msg('Result could not be saved to the leaderboard.')}
 board()}
 let typed='';
 const best=(k,v)=>{try{if(v!==undefined)localStorage.setItem(k,v);return localStorage.getItem(k)}catch(e){return null}};
